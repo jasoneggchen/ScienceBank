@@ -4848,6 +4848,27 @@
         window.getImportSubject = getImportSubject;
         window.refreshImportSubjectUI = refreshImportSubjectUI;
 
+        // 是否开启解析后自动逐题 AI 分类（默认开启，用户可在导入选项关闭）。
+        function shouldAutoClassifyAfterParse() {
+            const toggle = document.getElementById('importAutoClassify');
+            return toggle ? toggle.checked : true;
+        }
+        window.shouldAutoClassifyAfterParse = shouldAutoClassifyAfterParse;
+
+        // 解析完成后，把试卷科目写入每道解析题。题卡的科目下拉与教材级联树
+        // 取自 q.subject；Word/PDF 走文档导入任务时题目不带试卷科目，若不写入
+        // 会默认数学，导致按物理/化学识别出的章节与知识点在数学教材树里找不到
+        // 选项而无法填入。必须在 renderParsedQuestionsList 之前调用。
+        function applyParseSubjectToQuestions(subject) {
+            const resolved = window.MathBankSubjects?.SUBJECT_VERSIONS?.[subject] ? subject : 'math';
+            if (!Array.isArray(parsedQuestionsData)) return resolved;
+            parsedQuestionsData.forEach(q => {
+                if (q) q.subject = resolved;
+            });
+            return resolved;
+        }
+        window.applyParseSubjectToQuestions = applyParseSubjectToQuestions;
+
         function runAIPaperParse() {
             const titleInput = document.getElementById('importPaperTitle');
             const title = titleInput.value.trim();
@@ -4866,6 +4887,8 @@
                 document.getElementById('importSubjectCard')?.scrollIntoView({behavior: 'smooth', block: 'center'});
                 return;
             }
+            // 固定本次解析的试卷科目：长时间后台解析期间用户改动选项也不影响自动分类。
+            window.__activeParseSubject = importSubject;
 
             if (!title) {
                 if (!confirm('试卷标题为空，导入后题目来源将显示为空。\n确定继续吗？')) {
@@ -5179,6 +5202,8 @@
                             showToast(`${sourceLabel} 拆分完成，但有 ${texWarnings.length} 项提示需要核对。`, 'warning');
                         }
                         
+                        // 题卡渲染前联动试卷科目，保证级联教材树与 AI 分类科目一致。
+                        applyParseSubjectToQuestions(data.subject || importSubject);
                         renderParsedQuestionsList(parsedQuestionsData);
                         renderSourceIntegrityReport(texDiagnostics);
                         
@@ -5187,6 +5212,9 @@
 
                         if (generateAnswers) {
                             processAsyncAnswerGeneration(parsedQuestionsData, parsedQuestionsGeneration);
+                        }
+                        if (shouldAutoClassifyAfterParse()) {
+                            processAsyncAutoClassify(parsedQuestionsData, importSubject, parsedQuestionsGeneration);
                         }
                     } else {
                         throw new Error(data.message || '拆解失败');
@@ -5512,6 +5540,11 @@
                         const workingCopyRestore = task.diagnostics?.pdf_draft_restore?.working_copy === true;
                         const questions = window.MathBankDocumentImportSession?.mergeCompletion(task.data || [], {workingCopyRestore, taskId}) || task.data || [];
                         replaceParsedQuestions(questions, {saveDraft: !workingCopyRestore && questions.length > 0});
+                        // 文档导入任务不带试卷科目，渲染前联动，避免题卡默认数学。
+                        // 恢复工作副本时保留用户已整理的科目，不覆盖。
+                        if (!workingCopyRestore && !window.MathBankDocumentImportSession?.isRestored()) {
+                            applyParseSubjectToQuestions(window.__activeParseSubject || getImportSubject());
+                        }
                         window.MathBankDocumentImportSession?.completed(task, questions);
                         if (typeof startDocumentResultRetention === 'function') startDocumentResultRetention(taskId);
                         const isWordTask = task.document_type === 'docx';
@@ -5569,6 +5602,9 @@
                         if (['pdf', 'docx'].includes(task.document_type) && task.generate_answers === true
                                 && !window.MathBankDocumentImportSession?.isRestored()) {
                             processAsyncAnswerGeneration(parsedQuestionsData, parsedQuestionsGeneration);
+                        }
+                        if (shouldAutoClassifyAfterParse() && !window.MathBankDocumentImportSession?.isRestored()) {
+                            processAsyncAutoClassify(parsedQuestionsData, window.__activeParseSubject || getImportSubject() || 'math', parsedQuestionsGeneration);
                         }
 
                         runBtn.disabled = false;
@@ -9095,6 +9131,146 @@
             appendImportLog(`AI 解答生成结束：成功 ${finishedCount} 题，失败 ${failedCount} 题。${skippedCount ? `另有 ${skippedCount} 题因待核对或内容变化已暂缓。` : ''}`, failedCount || skippedCount ? 'warning' : 'success');
         }
 
+        // 解析完成后按试卷科目逐题自动 AI 分类，并把题型/教材位置/知识点直接填入题卡。
+        // 与单题手动分类不同：这里固定使用所选试卷科目，不经编辑器、不弹窗、不自动保存题库。
+        async function processAsyncAutoClassify(questions, subject, generation = parsedQuestionsGeneration) {
+            if (!Array.isArray(questions) || questions.length === 0) return;
+            const classifySubject = window.MathBankSubjects?.SUBJECT_VERSIONS?.[subject] ? subject : 'math';
+            const requestIsCurrent = () => generation === parsedQuestionsGeneration && questions === parsedQuestionsData;
+            if (!requestIsCurrent()) return;
+
+            // 先确保该科目的教材树已加载，否则题卡级联下拉无法填入章节/小节。
+            appendImportLog(`正在按「${window.MathBankSubjects?.SUBJECT_NAMES?.[classifySubject] || '数学'}」科目自动逐题 AI 分类...`, 'info');
+            try {
+                await ensureParsedSubjectTree(classifySubject, () => {});
+            } catch (err) {
+                appendImportLog(`教材目录加载失败，自动分类中止：${err?.message || err}`, 'warning');
+                return;
+            }
+            if (!requestIsCurrent()) return;
+
+            // 快照：记录每题题干，分类期间被人工修改的题跳过，避免覆盖用户编辑。
+            const snapshots = questions.map((q, idx) => parsedSourceReviewSnapshot(idx, q));
+            const MAX_CONCURRENCY = 3;
+            let finishedCount = 0, failedCount = 0, skippedCount = 0, pointer = 0;
+
+            const formToType = (form) => {
+                if (form === 'fill_in_blank') return 'fill_in_blank';
+                if (form === 'detailed_answer') return 'detailed_answer';
+                if (form === 'choice') return 'single_choice'; // 自动分类默认单选，用户可在题卡改为多选
+                return '';
+            };
+
+            const setSelectWithCascade = (card, selector, value) => {
+                const select = card.querySelector(selector);
+                if (!select || !value) return false;
+                const options = Array.from(select.options || []);
+                if (!options.some(opt => opt.value === value)) return false;
+                select.value = value;
+                select.dispatchEvent(new Event('change', {bubbles: true}));
+                return true;
+            };
+
+            const applyResultToCard = (idx, q, data) => {
+                const card = document.getElementById(`parsed-card-${idx}`);
+                if (!card || card.__sourceQuestion !== q || !requestIsCurrent()) return false;
+                // 用户若在分类期间手动切换了题卡科目，跳过，避免串科填入。
+                const cardSubject = card.querySelector('.card-subject')?.value;
+                if (cardSubject && cardSubject !== classifySubject) {
+                    skippedCount++;
+                    return false;
+                }
+
+                // 题型：仅当识别到明确的题型时覆盖，避免 unknown 破坏原值。
+                const nextType = formToType(data.question_form);
+                if (nextType) setSelectWithCascade(card, '.card-qtype', nextType);
+
+                // 教材位置只在校验通过时填入，防止不可靠定位污染题卡。
+                if (data.placement_valid !== false) {
+                    if (data.compulsory) setSelectWithCascade(card, '.card-compulsory', data.compulsory);
+                    if (data.chapter) setSelectWithCascade(card, '.card-chapter', data.chapter);
+                    if (data.knowledge) setSelectWithCascade(card, '.card-knowledge', data.knowledge);
+                }
+
+                // 知识点：合并进题卡并重新渲染（保留用户已有条目）。
+                const points = Array.isArray(data.knowledge_points) ? data.knowledge_points : [];
+                if (points.length) {
+                    const merged = Array.isArray(q.knowledge_points) ? q.knowledge_points.slice() : [];
+                    const seen = new Set(merged.map(p => p && (p.code || p.name)).filter(Boolean));
+                    points.forEach(point => {
+                        const key = point && (point.code || point.name);
+                        if (key && !seen.has(key)) { merged.push({...point, status: 'confirmed'}); seen.add(key); }
+                    });
+                    q.knowledge_points = merged;
+                }
+                if (Array.isArray(data.knowledge_point_warnings) && data.knowledge_point_warnings.length) {
+                    q.knowledge_point_warnings = (q.knowledge_point_warnings || []).concat(data.knowledge_point_warnings);
+                }
+                if (card.__refreshClassificationOptions) card.__refreshClassificationOptions();
+                renderParsedKnowledgePoints(card, q, idx);
+                updateParsedSavedState(idx);
+                window.MathBankDocumentImportSession?.saveSoon();
+                return true;
+            };
+
+            async function worker() {
+                while (pointer < questions.length) {
+                    if (!requestIsCurrent()) return;
+                    const idx = pointer++;
+                    const q = questions[idx];
+                    if (!q) continue;
+                    if (parsedSourceReviewSnapshot(idx, q) !== snapshots[idx]) {
+                        skippedCount++;
+                        appendImportLog(`第 ${idx + 1} 题在分类期间已被修改，跳过自动分类。`, 'warning');
+                        continue;
+                    }
+                    const card = document.getElementById(`parsed-card-${idx}`);
+                    const contentText = String(card?.querySelector?.('.card-content-textarea')?.value ?? q.content ?? '').trim();
+                    if (!contentText) { skippedCount++; continue; }
+                    if (card) {
+                        const badge = card.querySelector('.card-classification-status');
+                        if (badge) badge.textContent = 'AI 分类中…';
+                    }
+                    try {
+                        const formData = new FormData();
+                        formData.append('content', contentText);
+                        formData.append('answer_markdown', String(q.answer_markdown || ''));
+                        formData.append('review_markdown', String(q.review || ''));
+                        formData.append('subject', classifySubject);
+                        const res = await fetch('/api/ai/classify', {
+                            method: 'POST',
+                            headers: {'X-Local-Token': localStorage.getItem('local_token') || ''},
+                            body: formData
+                        });
+                        if (!requestIsCurrent()) return;
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const data = await res.json();
+                        if (!requestIsCurrent()) return;
+                        if (data.status !== 'success') throw new Error(data.message || '分类失败');
+                        if (parsedSourceReviewSnapshot(idx, q) !== snapshots[idx]) {
+                            skippedCount++;
+                            appendImportLog(`第 ${idx + 1} 题分类期间已修改，本次结果未应用。`, 'warning');
+                            continue;
+                        }
+                        applyResultToCard(idx, q, data);
+                        finishedCount++;
+                        appendImportLog(`[分类进度 ${finishedCount}/${questions.length}] 第 ${idx + 1} 题 AI 分类完成。`, 'success');
+                    } catch (e) {
+                        if (!requestIsCurrent()) return;
+                        failedCount++;
+                        appendImportLog(`第 ${idx + 1} 题 AI 分类失败：${e.message}`, 'warning');
+                    }
+                }
+            }
+
+            const workers = [];
+            for (let i = 0; i < Math.min(MAX_CONCURRENCY, questions.length); i++) workers.push(worker());
+            await Promise.all(workers);
+            if (!requestIsCurrent()) return;
+            appendImportLog(`自动 AI 分类结束：成功 ${finishedCount} 题，失败 ${failedCount} 题。${skippedCount ? `另有 ${skippedCount} 题因内容变化或为空已跳过。` : ''}`, failedCount || skippedCount ? 'warning' : 'success');
+        }
+
+        window.processAsyncAutoClassify = processAsyncAutoClassify;
         window.generateSingleAnswer = generateSingleAnswer;
         window.processAsyncAnswerGeneration = processAsyncAnswerGeneration;
         window.openParsedDuplicateReview = openParsedDuplicateReview;

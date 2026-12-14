@@ -111,20 +111,7 @@ tests/artifacts/*
 !/docs/AI_DATABASE_GUIDE.md
 !/docs/images/
 
-# 13. 访问令牌、本地凭据、运行时锁与分享包（敏感，绝不允许公开）
-# local_token 是本机的本地访问令牌；runtime.lock/launcher.lock/server-state.json
-# 是运行时状态；mathbank-share-* 是含题目数据的临时分享包。
-local_token
-*.token
-*.lock
-server-state.json
-mathbank-share-*/
-retained_uploads/
-library_transfer_uploads/
-library_transfer_tasks/
-export_preflights/
-
-# 14. 本机批量处理工具及专用测试，不属于公开题库功能
+# 13. 本机批量处理工具及专用测试，不属于公开题库功能
 # 精确限定路径；正常运行模块、教材资源和产品回归测试继续跟踪
 /mathbank/association_batch.py
 /mathbank/classification_proposals.py
@@ -158,3 +145,9 @@ export_preflights/
 /tests/test_question_exchange.py
 /scripts/migrate_word_math_private_chars.py
 /tests/test_migrate_word_math_private_chars.py
+
+# 14. WorkBuddy 本机工作记忆与本机安装包/说明/中间备份，不属于源码仓库
+/.workbuddy/
+*.exe
+/ScienceBank-安装与环境说明.md
+*.bak-subject

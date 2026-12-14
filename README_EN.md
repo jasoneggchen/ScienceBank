@@ -1,28 +1,28 @@
-# MathBank - Localized Math Question Bank & Exam Layout Workbench
+# ScienceBank - Localized Science Question Bank & Exam Layout Workbench
 
 [中文](README.md) | [English](README_EN.md)
 
-📖 **User Guide**: [MathBank Help Site](https://mathbank.pages.dev/)
+📖 **User Guide**: [ScienceBank Help Site](https://mathbank.pages.dev/)
 
-> **Project Tags**: Math Question Bank | High School Math | Lesson Prep & Teaching Research | A4 Layout Simulation | Intelligent Exam Generation | Gaokao-Level Export | Formula OCR | DeepSeek AI | EdTech
+> **Project Tags**: Science Question Bank | Math/Physics/Chemistry | High School Science | Lesson Prep & Teaching Research | A4 Layout Simulation | Intelligent Exam Generation | Gaokao-Level Export | Formula OCR | DeepSeek AI | EdTech
 
-**MathBank** is a lightweight, semi-automated math question bank and exam paper layout workbench running entirely on your local computer, tailored specifically for secondary school mathematics teachers.
+**ScienceBank** is a lightweight, semi-automated science question bank and exam paper layout workbench running entirely on your local computer, tailored for secondary school teachers of mathematics, physics, and chemistry.
 
 It provides second-level real-time previews of LaTeX formulas and geometric figures, deeply integrated with one-click exam paper creation, A4 simulation canvas layout, Gaokao-level PDF / Word exam export, AI problem solving, and one-click formula OCR recognition. No frontend build step is required: the Windows 10/11 x64 portable package bundles Python and its matching app-local VC++ Runtime so it runs right after extraction; the macOS package automatically detects Python 3.10+ on your Mac and prepares an isolated `venv`.
 
 The screenshots show a demo library running the current GitHub source. A fresh workspace defaults to vermilion and remembers the selected accent color. The V3.1.1 portable archives use the interface from that release.
 
-![MathBank Home Dashboard (Vermilion Theme)](docs/images/screenshot1.png)
+![ScienceBank Home Dashboard (Vermilion Theme)](docs/images/screenshot1.png)
 
-![MathBank Question Bank and Solution Preview (Vermilion Theme)](docs/images/screenshot2.png)
+![ScienceBank Question Bank and Solution Preview (Vermilion Theme)](docs/images/screenshot2.png)
 
 ---
 
 ## ✨ Key Highlights
 
-With just basic LaTeX math formula syntax, MathBank empowers frontline math teachers to efficiently solve exam generation and lesson preparation challenges:
+With just basic LaTeX math formula syntax, ScienceBank empowers frontline science teachers to efficiently solve exam generation and lesson preparation challenges:
 
-- 🧑‍🏫 **Connect your question bank to an AI lesson-preparation tool.** The read-only Agent endpoints and CLI let a local AI tool discover curricula, question types, and knowledge points, then filter candidates and retrieve full questions, solutions, teacher reviews, and images. CLI results can be looked up by their question numbers in the web app. Check the original questions and images before teaching. [Integration guide](https://github.com/JudgePeach/math-question-bank/blob/main/docs/AI_DATABASE_GUIDE.md)
+- 🧑‍🏫 **Connect your question bank to an AI lesson-preparation tool.** The read-only Agent endpoints and CLI let a local AI tool discover curricula, question types, and knowledge points, then filter candidates and retrieve full questions, solutions, teacher reviews, and images. CLI results can be looked up by their question numbers in the web app. Check the original questions and images before teaching. [Integration guide](https://github.com/jasoneggchen/ScienceBank/blob/main/docs/AI_DATABASE_GUIDE.md)
 - 🎨 **1:1 A4 Simulation Exam Layout**: Provides an intuitive exam paper canvas just like Word, complete with sealing line, title, and notice box. Supports drag-and-drop sorting, solution blank-space adjustment (0–30 cm), and one-click switching to an A3 answer sheet or the Gaokao 19-question preset.
 - ⚡ **Second-Level Formula Rendering & Exam-Level Export**: Built-in professional math formula typesetting engine with real-time web preview. Choice options adapt to 4, 2, or 1 columns according to their rendered widths; long text wraps naturally while only indivisible wide formulas scroll horizontally. Sub-questions preserve leading punctuation, and web previews natively support `\iu` / `\upi` (upright i) and `\eu` / `\upe` (upright e). Supports one-click export of high-definition PDFs, editable-formula Word documents, and complete LaTeX source packages.
 - 🤖 **AI Exam Selection & Solving Assistance**: Selects existing questions from your bank according to scope, knowledge points, question types, and difficulty progression, with optional style references from complete Gaokao papers in your bank and automatic matching of bundled curriculum-standard excerpts. Single-question AI tools can also generate detailed solutions and teaching reflections.
@@ -38,7 +38,7 @@ With just basic LaTeX math formula syntax, MathBank empowers frontline math teac
 
 ## 🤖 AI Agent / Harness Workflows
 
-MathBank features multiple automated, fault-tolerant, and self-healing AI workflows to ensure high reliability across exam parsing, geometry redrawing, and concurrent solving:
+ScienceBank features multiple automated, fault-tolerant, and self-healing AI workflows to ensure high reliability across exam parsing, geometry redrawing, and concurrent solving:
 
 ### 1. PDF Parsing Harness
 ```mermaid
@@ -93,7 +93,7 @@ flowchart LR
   * **macOS users**: Recommend installing [**MacTeX Official Website**](https://www.tug.org/mactex/) (~5GB; Tsinghua University mirror recommended in China).
   * **Windows users**: Recommend installing [**TeX Live Official Website**](https://www.tug.org/texlive/) (~5GB ISO; Tsinghua University mirror recommended; MiKTeX is also supported).
 - **📄 Dependency-Free Word (.docx) Import**: No Microsoft Word or MathType installation is needed. The system converts standard OMML formulas and uses `olefile` + MTEF v5 record trees to parse MathType structures (numbers like `32` and Latin letters like `p` are not misidentified by legacy character rules), while recursively preserving hyperlinks, tracked revisions, Symbol characters, tables, and original images. The parser report details counts for structural conversion, embedded LaTeX, limited compatibility, and manual review needed.
-- **📝 Editable Word Formula Export (Automatic Pandoc Setup)**: Word export reuses an existing system Pandoc when available. If none is detected on first export, after user confirmation MathBank automatically downloads and installs Pandoc from the official GitHub Release (with a SourceForge fallback) into its local runtime directory, verifies the pinned SHA-256 digest, and continues the export without requiring administrator privileges or manual `PATH` changes.
+- **📝 Editable Word Formula Export (Automatic Pandoc Setup)**: Word export reuses an existing system Pandoc when available. If none is detected on first export, after user confirmation ScienceBank automatically downloads and installs Pandoc from the official GitHub Release (with a SourceForge fallback) into its local runtime directory, verifies the pinned SHA-256 digest, and continues the export without requiring administrator privileges or manual `PATH` changes.
 
 ---
 
@@ -115,7 +115,7 @@ flowchart LR
 - **Classification Quality Profiles & Single-Question Precise Review**: Classification quality defaults to **Quick (快速)** and can be switched to **Precise (精细)** in Settings. During a Quick preview, click **本题精细复核** to re-analyze only the current question with the Precise profile (failed or cancelled waits keep the Quick suggestions; for relay B's `gemini-3.8-flash-high`, the model alias is preserved and only the output budget is increased).
 - **Combine keyword filters** (current source): In the local bank, drafts, or Paper Studio, open **筛选** (Filters) and select **添加条件** (Add condition). Each rule can include or exclude literal text in the stem, solution, teacher review, source, tags, or all text fields. Results must satisfy every inclusion and match no exclusion. Remove individual rules from the collapsed summary. Filters open in a popover below the toolbar in all three views. In Paper Studio, manual and AI selection use the same rules and keep the questions already on the paper.
 - **Exact Question-Number Search & Image Path Filtering**: Enter `#123` to find displayed question 123 exactly; plain numbers match both displayed numbers and text. Searches exclude image file paths in stems, solutions, and teacher reviews while keeping image descriptions searchable. Teacher-review images are preserved across saves, drafts, and full backups.
-- **Preview deletion impact (current source)**. Click the delete icon in the question list to see affected saved papers, printed question numbers, points, paper totals before and after deletion, and how many other questions reference the item. If the impact changes before you confirm, MathBank refreshes the preview and asks again.
+- **Preview deletion impact (current source)**. Click the delete icon in the question list to see affected saved papers, printed question numbers, points, paper totals before and after deletion, and how many other questions reference the item. If the impact changes before you confirm, ScienceBank refreshes the preview and asks again.
 
 ### 3. AI Paper Selection & PDF Diagnostics
 - **Chinese text in LaTeX/PDF export (current source)**. Export separates a fill-in macro from adjacent Chinese text and renders fullwidth parentheses and Chinese punctuation inside formulas. Stored question text retains its original form.
@@ -137,16 +137,16 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-**Version and downloads**. As of December 10, 2026, the source version is **3.1.1**. The latest official GitHub portable download is [**V3.1.1**](https://github.com/JudgePeach/math-question-bank/releases/tag/V3.1.1), published on **November 23, 2026** (China Standard Time). It fixes where screenshots are inserted when pasted into the solution editor and improves TikZ spatial projection, point-label placement, and 3D redrawing.
+**Version and downloads**. As of December 10, 2026, the source version is **3.1.1**. The source below is the working tree of this repository; official portable builds are published by the upstream open-source project. The latest official GitHub portable download is [**V3.1.1**](https://github.com/JudgePeach/math-question-bank/releases/tag/V3.1.1), published on **November 23, 2026** (China Standard Time). It fixes where screenshots are inserted when pasted into the solution editor and improves TikZ spatial projection, point-label placement, and 3D redrawing.
 
 ### 📦 Option 1: Download Portable Package (Recommended for Teachers)
 
 If you are unfamiliar with command line or Python environments, open the [**V3.1.1 release page**](https://github.com/JudgePeach/math-question-bank/releases/tag/V3.1.1), choose the ZIP asset for your platform under Assets, and **extract the complete archive**:
 
 * **Windows Users**: Use Windows 10/11 x64 and download [`MathBank-Windows-x64.zip`](https://github.com/JudgePeach/math-question-bank/releases/download/V3.1.1/MathBank-Windows-x64.zip) (includes complete Python 3.10 and app-local VC++ runtimes; no separate installation required), extract it, and double-click **`启动题库系统.bat`**.
-* **macOS Users**: Download [`MathBank-macOS.zip`](https://github.com/JudgePeach/math-question-bank/releases/download/V3.1.1/MathBank-macOS.zip). **The macOS package does not include Python, so confirm that Python 3.10 or newer is installed on your Mac before launching MathBank.** Keep network access enabled when the launcher first creates or repairs the isolated `venv`, then double-click **`启动题库系统.command`**.
+* **macOS Users**: Download [`MathBank-macOS.zip`](https://github.com/JudgePeach/math-question-bank/releases/download/V3.1.1/MathBank-macOS.zip). **The macOS package does not include Python, so confirm that Python 3.10 or newer is installed on your Mac before launching ScienceBank.** Keep network access enabled when the launcher first creates or repairs the isolated `venv`, then double-click **`启动题库系统.command`**.
 
-Both launchers check Python and required packages, and open an already-running MathBank service directly without restarting it. Port conflicts and startup failures display the specific error and service log.
+Both launchers check Python and required packages, and open an already-running ScienceBank service directly without restarting it. Port conflicts and startup failures display the specific error and service log.
 
 ---
 
@@ -154,8 +154,8 @@ Both launchers check Python and required packages, and open an already-running M
 
 1. **Clone Repository**:
    ```bash
-   git clone https://github.com/JudgePeach/math-question-bank.git
-   cd math-question-bank
+   git clone https://github.com/jasoneggchen/ScienceBank.git
+   cd ScienceBank
    ```
 
 2. **Install Dependencies** (Python 3.10+ required):
@@ -189,7 +189,7 @@ The source build can use a MinerU precision API token from **System Settings →
 Whether running from source or portable packages, AI tasks rely on external APIs. After launching, click the **Settings (Gear Icon)** button in the top right corner of the web interface to save API keys and configure the provider and model separately for solving, paper parsing, classification, OCR, and drawing:
 
 ### 1. 🤖 Text Task Models (Solving / Parsing / Classification)
-MathBank integrates with [DeepSeek Official Open Platform](https://platform.deepseek.com/), [SiliconFlow](https://cloud.siliconflow.cn/i/hkgjSWrg), [Aliyun Bailian](https://bailian.console.aliyun.com/), and custom relays. DeepSeek official presets include `deepseek-flash` and `deepseek-v4-pro` (use V4 Pro for text tasks, and choose a vision-capable model below for image OCR).
+ScienceBank integrates with [DeepSeek Official Open Platform](https://platform.deepseek.com/), [SiliconFlow](https://cloud.siliconflow.cn/i/hkgjSWrg), [Aliyun Bailian](https://bailian.console.aliyun.com/), and custom relays. DeepSeek official presets include `deepseek-flash` and `deepseek-v4-pro` (use V4 Pro for text tasks, and choose a vision-capable model below for image OCR).
 
 ### 2. 📷 Default Formula OCR Model (Must Support Image Input)
 * **Use an image-capable model**: OCR reads screenshots and page images; text-only models cannot perform image recognition.
@@ -224,7 +224,7 @@ MathBank integrates with [DeepSeek Official Open Platform](https://platform.deep
 
 - **✨ In-App One-Click Update Check & Portable Direct Link**: Go to top-right 【Settings】$\rightarrow$【Version Updates】to compare against GitHub Releases, view release notes, and download portable packages directly, or ignore updates.
 - **Method A: Git Upgrade (Recommended for Source Users)**
-  Save your edits, create a verified full backup, and shut MathBank down safely before pulling:
+  Save your edits, create a verified full backup, and shut ScienceBank down safely before pulling:
   ```bash
   git pull
   ```
@@ -238,9 +238,9 @@ MathBank integrates with [DeepSeek Official Open Platform](https://platform.deep
   3. **Extract to a temporary folder**: Extract the new ZIP into a **separate temporary directory**, not directly into the existing installation.
   4. **Windows**: Rename the existing installation's `python` folder to an unused backup name such as `python-before-upgrade`. Copy the entire contents of the extracted folder into the existing installation and replace matching files. Keep the old runtime until the new launcher works.
   5. **macOS: copy in two passes using Finder**. Press `Command + Shift + .` to show hidden files in the newly extracted folder, then follow these steps.
-     - **First pass**: Copy everything except `static` from the extracted folder into the existing MathBank folder. Replace matching application files.
+     - **First pass**: Copy everything except `static` from the extracted folder into the existing ScienceBank folder. Replace matching application files.
      - **Second pass**: Open both `static` folders. Copy everything except `uploads` from the new `static` into the existing `static` and replace matching application files. **Leave the existing `static/uploads` untouched.** Keep the existing `static` folder in place.
-     - **Terminal fallback**: Run `/usr/bin/ditto "newly extracted folder" "existing MathBank folder"` with the actual paths. You can drag the folders into Terminal to insert the paths. Put the newly extracted folder first.
+     - **Terminal fallback**: Run `/usr/bin/ditto "newly extracted folder" "existing ScienceBank folder"` with the actual paths. You can drag the folders into Terminal to insert the paths. Put the newly extracted folder first.
   6. **Relaunch**: Double-click the new launcher, open the same address in the same browser, and check the version and a few saved questions. If the old version is still running, stop it via the webpage power button and launch again.
 
   Overlay upgrades preserve root databases and their WAL/SHM files, `.env`, `data_backup/`, `static/uploads/`, `.system_generated/`, and `venv/`. Never delete the existing installation directory.
@@ -249,13 +249,13 @@ MathBank integrates with [DeepSeek Official Open Platform](https://platform.deep
 
 **3.1.0 retains the V3.0.3 Python compatibility policy.** The Windows portable environment keeps Python 3.10. Source installations and macOS project environments on Python 3.11 or newer use Pillow 13.0.0, and Python 3.10 keeps 12.3.0. **The known image decoder security issues in 12.3.0 remain.** Source/macOS launchers update dependencies when the list changes. Install the updated requirements yourself before starting directly from the command line.
 
-The macOS launcher reuses an existing working `venv`; installing a newer Python does not replace it. Without a `venv`, the launcher may still find a `python3` command pointing to the older interpreter first. Python 3.10 users can continue running MathBank. To use Pillow 13, you may **optionally** migrate after checking that the new Python supports your macOS version; this is not required for this update:
+The macOS launcher reuses an existing working `venv`; installing a newer Python does not replace it. Without a `venv`, the launcher may still find a `python3` command pointing to the older interpreter first. Python 3.10 users can continue running ScienceBank. To use Pillow 13, you may **optionally** migrate after checking that the new Python supports your macOS version; this is not required for this update:
 
 1. Save your edits, create a full backup, and stop the service with the webpage power button. Keep the original project directory, `.env`, `data_backup/`, `static/uploads/`, and `.system_generated/`, and continue using the same browser and URL, including its port. Full backups exclude `.env` and browser drafts.
 2. Rename the project's existing `venv` to an unused backup name, such as `venv-before-python-upgrade`. Keep that backup.
 3. In Terminal, enter the original project directory and create its replacement `venv` using the **explicit path to the new interpreter**. Both paths below are examples; replace them with your actual project and installed Python paths rather than using an ambiguous `python3` command:
    ```bash
-   cd "/path/to/MathBank"
+   cd "/path/to/ScienceBank"
    "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13" -m venv venv
    ```
 4. With network access available, double-click `启动题库系统.command` in the original directory. Wait for dependency installation and service readiness, then check the actual versions from that directory:
@@ -312,7 +312,7 @@ Markdown headings show the web app's `#question-number`. JSON exposes the same n
 python3 -m scripts.search_questions --seq-nums 123,456 --profile teaching --format json
 python3 -m scripts.search_questions --seq-nums 123,456 --assets --format json
 ```
-Queries use read-only snapshots. Search defaults to 20 candidate summaries per JSON page and 50 questions per Markdown page. Use `-n -1` for all matches. Existing scripts can keep using the internal JSON `id`, `--ids`, and `-r`. The read-only `/api/agent/` endpoints are available while the service is running. [Full options and examples](https://github.com/JudgePeach/math-question-bank/blob/main/docs/AI_DATABASE_GUIDE.md)
+Queries use read-only snapshots. Search defaults to 20 candidate summaries per JSON page and 50 questions per Markdown page. Use `-n -1` for all matches. Existing scripts can keep using the internal JSON `id`, `--ids`, and `-r`. The read-only `/api/agent/` endpoints are available while the service is running. [Full options and examples](https://github.com/jasoneggchen/ScienceBank/blob/main/docs/AI_DATABASE_GUIDE.md)
 
 ### 2. Data Cleaning & Release Scripts
 - **Fill-in-the-blank Underline Upgrade**: `python3 -m scripts.migrate_fillin` (Standardizes old underlines to `\fillin` macro)
@@ -331,7 +331,7 @@ python3 -m scripts.backup --allow-missing-images
 # Verify only; this does not modify current data
 python3 -m scripts.restore data_backup/snapshots/mathbank-backup-TIMESTAMP.zip
 
-# Restore for real (replaces current data): completely stop MathBank first
+# Restore for real (replaces current data): completely stop ScienceBank first
 python3 -m scripts.restore data_backup/snapshots/mathbank-backup-TIMESTAMP.zip --apply --yes
 ```
 
@@ -342,9 +342,9 @@ Full backups include a per-file SHA-256 manifest and exclude `.env`, local token
 In **Settings → Question Bank Sharing (题库分享)**, you can package selected questions into a ZIP archive for colleagues or batch-import a shared ZIP without re-running OCR or configuring SQLite:
 
 - **Filter & Export**: Filter by source, keyword, textbook volume/chapter/section, and confirmed primary knowledge points (match any or match all). Selections persist across pages and filter changes. Background packaging bundles the selected stems, solutions, teacher reviews, classifications, knowledge points, TikZ code, and required original images into a ZIP.
-- **Additive Import & Automatic Backup**: Switch to **Import Sharing Package (导入分享包)** to import a MathBank sharing ZIP. **Imports are strictly additive: every question receives a new ID, images are safely renamed, and in-package question associations are preserved. Existing questions are preserved, and the importer skips per-question duplicate checks.**
-- **Repeat ZIP Warning (current working copy)**: MathBank checks the uploaded ZIP's exact bytes against successful import records, including renamed copies. Tick the confirmation checkbox to import the ZIP you just uploaded and append every question. The temporary upload expires after 10 minutes, and you can cancel before confirming. Full backups preserve the import records committed with the database.
-- **Background Progress & Reconnection**: After validation, MathBank automatically creates a full backup before writing in bounded batches within a single commit. Closing Settings or refreshing reconnects to the same task without re-uploading.
+- **Additive Import & Automatic Backup**: Switch to **Import Sharing Package (导入分享包)** to import a ScienceBank sharing ZIP. **Imports are strictly additive: every question receives a new ID, images are safely renamed, and in-package question associations are preserved. Existing questions are preserved, and the importer skips per-question duplicate checks.**
+- **Repeat ZIP Warning (current working copy)**: ScienceBank checks the uploaded ZIP's exact bytes against successful import records, including renamed copies. Tick the confirmation checkbox to import the ZIP you just uploaded and append every question. The temporary upload expires after 10 minutes, and you can cancel before confirming. Full backups preserve the import records committed with the database.
+- **Background Progress & Reconnection**: After validation, ScienceBank automatically creates a full backup before writing in bounded batches within a single commit. Closing Settings or refreshing reconnects to the same task without re-uploading.
 - **Missing-Image Backup Tolerance**: If existing questions in your bank reference missing image files, the pre-import automatic backup preserves the database text and image references, records the missing files in a v3 manifest with a warning, and continues importing (permission, disk-space, or database integrity failures still block import).
 - **Limits**: Sharing ZIPs and question payloads are capped at 512 MiB each (1 GiB uncompressed total); split larger banks by source. Sharing packages exclude API keys, system settings, and saved papers, and do not replace a full backup.
 
@@ -357,7 +357,7 @@ Storage remains local by default. The opt-in tier identifies an external volume 
 Stop the service normally, then run from the project directory:
 
 ```bash
-python3 -m scripts.tiered_storage enable --volume-uuid "YOUR-VOLUME-UUID" --directory "BusinessData/MathBank"
+python3 -m scripts.tiered_storage enable --volume-uuid "YOUR-VOLUME-UUID" --directory "BusinessData/ScienceBank"
 python3 -m scripts.tiered_storage status
 ```
 
@@ -462,8 +462,8 @@ This project is open-source under the [GNU AGPLv3](LICENSE) license.
 
 ## 💬 QQ User Group
 
-Welcome to join the MathBank QQ user group: `1107557945`.
+Welcome to join the ScienceBank QQ user group: `1107557945`.
 
 <p align="center">
-  <img src="docs/images/qq-user-group.jpg" alt="MathBank QQ User Group QR Code" width="420">
+  <img src="docs/images/qq-user-group.jpg" alt="ScienceBank QQ User Group QR Code" width="420">
 </p>

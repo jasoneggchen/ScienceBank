@@ -40,7 +40,7 @@ from mathbank.database import (
     KnowledgePoint, KnowledgePointCurriculum, LibraryImportReceipt, Question, QuestionCurriculum,
     QuestionKnowledgePoint, QuestionReference, QuestionSourceLabel,
 )
-from mathbank.curriculums import CURRICULUM_NAMES
+from mathbank.curriculums import CURRICULUM_NAMES, SUBJECT_NAMES, normalize_subject
 from mathbank.storage_access import check_directory_access
 from mathbank.image_layout import image_key, normalize_image_layouts
 from mathbank.knowledge_points import METADATA_FIELDS, apply_knowledge_point_filters, is_zxxk_catalog_code
@@ -74,7 +74,7 @@ _TEXT_FIELDS = {
 _NULLABLE_LOCATION_FIELDS = frozenset({
     "category_compulsory", "category_chapter", "category_knowledge",
 })
-_RECORD_FIELDS = set(_TEXT_FIELDS) | {"id", "sub_knowledge", "knowledge_points", "has_answer", "image_paths",
+_RECORD_FIELDS = set(_TEXT_FIELDS) | {"id", "subject", "sub_knowledge", "knowledge_points", "has_answer", "image_paths",
     "tikz_reference_image_path", "content_tikz_assets", "answer_tikz_assets", "figure_align",
     "figure_align_custom", "figure_size", "image_layouts", "usage_count", "created_at",
     "active_version_code", "curriculum_mappings", "source_labels", "question_references"}
@@ -308,9 +308,13 @@ def _validate_point(point):
         raise ValueError("分享包知识点含未知字段")
     for key, maximum in (("code", 100), ("name", 200), ("original_name", 200), ("source", 50)):
         _text(point.get(key), key, maximum, empty=False)
+    # 本地知识点编码两种合法形态：
+    #   local:<id>（用户手动新建）、local:<subject>:<id>（教材内置知识点）。
+    # 新增的物理/化学教材知识点使用带科目段的形态，科目须为已知科目。
+    local_code_pattern = r"local:(?:(?:" + "|".join(re.escape(code) for code in SUBJECT_NAMES) + r"):)?[A-Za-z0-9_-]+"
     if (point["source"] not in ("zhixue", "local", "zxxk")
             or (point["source"] == "zhixue" and not re.fullmatch(r"[0-9]+", point["code"]))
-            or (point["source"] == "local" and not re.fullmatch(r"local:[A-Za-z0-9_-]+", point["code"]))
+            or (point["source"] == "local" and not re.fullmatch(local_code_pattern, point["code"]))
             or (point["source"] == "zxxk" and not is_zxxk_catalog_code(point["code"]))):
         raise ValueError("分享包知识点来源或编码无效")
     aliases = point.get("aliases", [])
@@ -364,6 +368,11 @@ class _RecordValidator:
             raise ValueError("分享包题目 ID 无效或重复")
         if set(record) - _RECORD_FIELDS:
             raise ValueError("分享包题目含未知字段，请使用兼容版本的题库")
+        # subject 是后续版本新增字段；缺省视为数学以兼容老分享包。若显式提供，
+        # 必须是已知科目代码，避免静默把物理/化学题降级成数学。
+        raw_subject = record.get("subject")
+        if raw_subject not in (None, "") and (not isinstance(raw_subject, str) or raw_subject not in SUBJECT_NAMES):
+            raise ValueError("分享包题目科目无效")
         ids.add(record["id"])
         normalize_sub_knowledge(record.get("sub_knowledge", []))
         for field, maximum in _TEXT_FIELDS.items():
@@ -1039,6 +1048,7 @@ def _prepare_import_rows(package, staged_uploads, rows, progress):
         for field in ("content", "answer_markdown", "review"):
             values[field] = rewrite_question_asset_paths(values[field], replacements)
         values.update(
+            subject=normalize_subject(record.get("subject")),
             image_paths=[replacements[_canonical_path(path)] for path in record.get("image_paths", [])],
             tikz_reference_image_path=replacements.get(record.get("tikz_reference_image_path", ""), ""),
             content_tikz_assets=rewrite_structured_asset_paths(record.get("content_tikz_assets", []), replacements),

@@ -2551,7 +2551,10 @@
             const failed = status === 'failed';
             const awaiting = status === 'awaiting_confirmation';
             const uncertain = ['interrupted', 'unknown'].includes(status);
-            libraryTransferBusy = libraryTransferTerminal.has(status) || (awaiting && !task.disconnected) ? '' : task.operation;
+            // 导出没有副作用：服务中断或回执丢失留下的陈旧导出任务不应占用按钮，
+            // 否则用户无法再发起新的导出/导入。导入的 uncertain 必须保留核实锁。
+            const staleExport = task.operation === 'export' && uncertain;
+            libraryTransferBusy = libraryTransferTerminal.has(status) || staleExport || (awaiting && !task.disconnected) ? '' : task.operation;
             const result = snapshot && snapshot.result || {};
             const state = completed ? 'success' : awaiting || failed || uncertain || task.disconnected ? 'error' : 'busy';
             if (!message) {
@@ -2640,6 +2643,17 @@
                         finishLibraryImportConfirmation('分享包暂存已失效，请重新选择并上传 ZIP。');
                         return;
                     }
+                    // 导出任务回执不存在说明服务端已无此任务，导出无副作用，直接归档清除，
+                    // 避免一条陈旧的 404 导出记录让分享面板长期停在错误态、挡住新操作。
+                    if (libraryTransferTask.operation === 'export') {
+                        stopLibraryTransferPolling();
+                        archiveLibraryTransferTask();
+                        libraryTransferTask = null;
+                        updateLibraryTransferControls();
+                        setLibraryTransferStatus('', 'busy');
+                        document.getElementById('libraryTransferStatus').classList.add('hidden');
+                        return;
+                    }
                     libraryTransferTask.status = 'unknown'; libraryTransferTask.snapshot = null; libraryTransferTask.disconnected = true;
                     saveLibraryTransferTask(); renderLibraryTransferTask('未找到原任务回执，导入结果仍需核实。请检查题库或重新连接查询；不会重新上传分享包。');
                     return;
@@ -2686,7 +2700,11 @@
         async function withLibraryTransferStart(start) {
             const guarded = async () => {
                 const stored = readLibraryTransferTask();
-                if (stored && !libraryTransferTerminal.has(stored.status)
+                // 陈旧的导出任务（服务中断/回执丢失留下的 unknown/interrupted）无副作用，
+                // 不再拦截新的导出或导入；否则一次异常会让整个分享面板永久失效。
+                const staleExport = stored && stored.operation === 'export'
+                    && ['unknown', 'interrupted'].includes(stored.status);
+                if (stored && !libraryTransferTerminal.has(stored.status) && !staleExport
                         && (!libraryTransferTask || stored.task_id !== libraryTransferTask.task_id)) {
                     restoreLibraryTransferTask(stored); return;
                 }
