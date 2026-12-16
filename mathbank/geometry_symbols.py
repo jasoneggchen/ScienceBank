@@ -51,6 +51,37 @@ _REASONING_TOKEN = re.compile(r"\\(?:[A-Za-z]+|[^\n])|[∵∴]")
 _TEXT_ARGUMENT_COMMANDS = {"text", "textrm", "textnormal", "textbf", "textit", "emph", "mbox", "hbox"}
 _PROSE_GEOMETRY_SYMBOLS = {"△": r"\triangle", "∠": r"\angle"}
 _PROSE_GEOMETRY_TOKEN = re.compile(r"\\(?:[A-Za-z]+|[^\n])|[△∠$]")
+# Enclosed alphanumerics (①-⑳, Ⓐ-ⓩ and friends) are absent from both the
+# default Latin and CJK fonts used by the exam-zh template. They are common
+# scoring labels in answer markdown; keep the original character and select a
+# symbol font for the export copy only.
+_ENCLOSED_ALNUM = re.compile(r"[\u2460-\u24ff]")
+_TEXT_GROUP = re.compile(r"\\text\s*\{")
+
+
+def _wrap_enclosed_text_groups(span: str) -> str:
+    """Wrap enclosed labels inside \text{...} without touching other math."""
+    if "\\text" not in span or not _ENCLOSED_ALNUM.search(span):
+        return span
+    parts: list[str] = []
+    cursor = 0
+    for match in _TEXT_GROUP.finditer(span):
+        opening = span.find("{", match.start())
+        group = _balanced_group(span, opening)
+        if group is None:
+            continue
+        inner, end = group
+        wrapped = _ENCLOSED_ALNUM.sub(
+            lambda item: item.group()
+            if _is_escaped(inner, item.start())
+            or inner[max(0, item.start() - 22):item.start()].endswith(r"\mathbankenclosedfont{")
+            else rf"\mathbankenclosedfont{{{item.group()}}}",
+            inner,
+        )
+        parts.extend((span[cursor:opening + 1], wrapped, "}"))
+        cursor = end
+    parts.append(span[cursor:])
+    return "".join(parts)
 
 
 def _replace_latex_prose_geometry_symbols(source: str, *, in_math: bool = False) -> str:
@@ -285,8 +316,9 @@ def _normalize_export_symbols(value: str, *, target: str, school_commands: bool 
     if not value or ("▱" not in value and r"\parallelogram" not in value
                      and not (school_commands and (any(char in value for char in "℃‰")
                               or any("\\" + name in value for name in _WORD_SCHOOL_ARITIES)
-                              or target == "latex" and any(char in value for char in
-                                                         (*_REASONING_SYMBOLS, *_PROSE_GEOMETRY_SYMBOLS))))):
+                          or target == "latex" and any(char in value for char in
+                                                     (*_REASONING_SYMBOLS, *_PROSE_GEOMETRY_SYMBOLS))
+                          or target == "latex" and _ENCLOSED_ALNUM.search(value)))):
         return value or ""
 
     protected: dict[str, str] = {}
@@ -384,6 +416,30 @@ def _normalize_export_symbols(value: str, *, target: str, school_commands: bool 
 
                 result = _replace_latex_environments(result, reasoning_environment)
                 result = _replace_latex_reasoning_symbols(result, in_math=False)
+        # Hide authored math before wrapping prose scoring labels: a circled
+        # number inside a formula must stay inside that formula. Literal spans
+        # were already masked above. Keep the original character and make the
+        # wrap idempotent for already-adapted export copies.
+        if _ENCLOSED_ALNUM.search(result):
+            result = _replace_delimited_math(result, lambda span: save(_wrap_enclosed_text_groups(span)))
+
+            def enclosed_environment(span: str, name: str) -> str:
+                if name in _STANDALONE_MATH_ENVIRONMENTS | _INNER_MATH_ENVIRONMENTS:
+                    return save(_wrap_enclosed_text_groups(span))
+                opening = span.index("}") + 1
+                closing = span.rfind(r"\end{")
+                return (span[:opening]
+                        + _replace_latex_environments(span[opening:closing], enclosed_environment)
+                        + span[closing:])
+
+            result = _replace_latex_environments(result, enclosed_environment)
+            result = _ENCLOSED_ALNUM.sub(
+                lambda match: match.group()
+                if _is_escaped(result, match.start())
+                or result[max(0, match.start() - 22):match.start()].endswith(r"\mathbankenclosedfont{")
+                else rf"\mathbankenclosedfont{{{match.group()}}}",
+                result,
+            )
     else:
         # Save existing math first; Unicode inside \text remains native OMML.
         def adapt_math(span: str) -> str:

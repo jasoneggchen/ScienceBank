@@ -54,6 +54,8 @@ TYPE_LABELS = {
     "single_choice": "选择题",
     "multi_choice": "多选题",
     "fill_in_blank": "填空题",
+    "experiment": "实验题",
+    "calculation": "计算题",
     "detailed_answer": "解答题",
 }
 TYPE_ORDER = PAPER_TYPE_ORDER
@@ -1397,6 +1399,8 @@ class WordExamBuilder:
         details = {
             "single_choice": "在每小题给出的四个选项中，只有一项符合题目要求。",
             "multi_choice": "在每小题给出的四个选项中，有多项符合题目要求；有选错项不得分。",
+            "experiment": "解答应写出实验原理、步骤、数据处理及结论。",
+            "calculation": "解答应写出必要的文字说明、方程式和重要演算步骤。",
             "detailed_answer": "解答应写出文字说明、证明过程或演算步骤。",
         }
         if paper_type != "quiz" and q_type in details:
@@ -2389,12 +2393,16 @@ def build_word_document(
         ordered_items.extend(items)
         section_index += 1
         builder.add_section_heading(q_type, items, paper_type, section_index, labels)
-        current = EXAM_19_STARTS[q_type] if paper_type == "exam_19" else next_number
+        # exam_19 has fixed start numbers for the legacy four sections.  Newer
+        # sections (experiment/calculation) are absent from that map; fall back
+        # to the running number so they never raise KeyError during export.
+        fixed_start = EXAM_19_STARTS.get(q_type) if paper_type == "exam_19" else None
+        current = fixed_start if fixed_start is not None else next_number
         for item in items:
             number_by_object[id(item)] = current
             builder.add_question(item, current)
             current += 1
-        if paper_type != "exam_19":
+        if fixed_start is None:
             next_number = current
 
     if include_answers:

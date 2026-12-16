@@ -163,6 +163,8 @@ TYPE_LABELS = {
     "single_choice": "单项选择题",
     "multi_choice": "多项选择题",
     "fill_in_blank": "填空题",
+    "experiment": "实验题",
+    "calculation": "计算题",
     "detailed_answer": "解答题"
 }
 
@@ -966,6 +968,18 @@ def build_latex_document(
     lines.append(r"\providecommand{\celsius}{\ensuremath{{}^\circ\mathrm{C}}}")
     lines.append(r"\providecommand{\perthousand}{\ensuremath{\mathord{\text{\textperthousand}}}}")
     lines.append(r"\providecommand{\permil}{\perthousand}")
+    # Enclosed alphanumerics used as scoring labels (①-⑳, Ⓐ-ⓩ) are absent
+    # from the exam-zh Latin/CJK fonts. geometry_symbols wraps them in an
+    # export-only command; select a symbol font when the platform has one and
+    # otherwise keep the original glyph so missing-character diagnostics stay
+    # truthful. Saved question source is never rewritten.
+    lines.append(r"\providecommand{\mathbankenclosedfont}[1]{#1}")
+    lines.append(
+        r"\IfFontExistsTF{Segoe UI Symbol}"
+        r"{\setCJKfamilyfont{mathbankenclosed}{Segoe UI Symbol}"
+        r"\renewcommand{\mathbankenclosedfont}[1]{{\CJKfamily{mathbankenclosed}#1}}}"
+        r"{}"
+    )
     # Tables: standard/aligned columns, three-line tables, adaptive width,
     # long tables, merged cells, diagonal headers, colored cells and tblr.
     lines.append(r"\usepackage{array,booktabs,tabularx,longtable,multirow,makecell,diagbox,colortbl,tabularray,threeparttable}")
@@ -1541,6 +1555,21 @@ def _clear_latex_intermediates(temp_dir: str) -> None:
             pass
 
 
+def _run_xelatex(command: list[str], *, cwd: str, env: dict[str, str], timeout: int):
+    """Capture XeLaTeX output as UTF-8 regardless of the Windows locale.
+
+    A GBK code page cannot decode UTF-8 bytes in the compiler log; letting the
+    reader thread use the locale codec raised UnicodeDecodeError and dropped
+    the whole export. Explicit encoding/errors keep the standard text-mode
+    subprocess path used everywhere else.
+    """
+    completed = subprocess.run(
+        command, cwd=cwd, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=timeout, env=env,
+    )
+    return completed
+
+
 def compile_tex_to_pdf(tex_content: str, image_paths: list = None) -> tuple:
     """
     Compiles LaTeX string into PDF using system xelatex.
@@ -1608,11 +1637,9 @@ def compile_tex_to_pdf(tex_content: str, image_paths: list = None) -> tuple:
                     tex_file.write(current_tex)
 
                 # Pass 1: Generate .aux file and initial layout.
-                first_proc = subprocess.run(
+                first_proc = _run_xelatex(
                     cmd,
                     cwd=temp_dir,
-                    capture_output=True,
-                    text=True,
                     timeout=LATEX_EXPORT_TIMEOUT_SECONDS,
                     env=build_restricted_tex_environment(temp_dir),
                 )
@@ -1635,11 +1662,9 @@ def compile_tex_to_pdf(tex_content: str, image_paths: list = None) -> tuple:
                     return (None, failure_message)
 
                 # Pass 2: Resolve \pageref{LastPage} and cross references from .aux.
-                proc = subprocess.run(
+                proc = _run_xelatex(
                     cmd,
                     cwd=temp_dir,
-                    capture_output=True,
-                    text=True,
                     timeout=LATEX_EXPORT_TIMEOUT_SECONDS,
                     env=build_restricted_tex_environment(temp_dir),
                 )

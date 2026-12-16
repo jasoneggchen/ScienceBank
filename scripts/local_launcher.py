@@ -117,9 +117,18 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+# A short connect timeout is essential here. On some Windows hosts a TCP connect
+# to an unopened loopback port is silently dropped by firewall/AV and only fails
+# after ~2s. The launcher probes a range of candidate ports before starting the
+# server, so a 2s timeout per dead port made a normal double-click stall for 20+
+# seconds and look hung. The local service answers in milliseconds, so 0.5s is
+# ample for real replies while keeping dead-port probes fast.
+LOCAL_REQUEST_TIMEOUT = 0.5
+
+
 def read_local(route: str) -> bytes:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
-    with opener.open(BASE_URL + route, timeout=2) as response:
+    with opener.open(BASE_URL + route, timeout=LOCAL_REQUEST_TIMEOUT) as response:
         raw = response.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise ValueError("local response too large")

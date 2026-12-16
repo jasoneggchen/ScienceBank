@@ -794,6 +794,9 @@ def _formulas(value: str, by_id: dict[str, ContentLock] | None = None,
     by_id = by_id or {}
     shells = _reference_shell_spans(value, references, tex_comments=tex_comments) if shell_ids else {}
     result: list[_Formula] = []
+    # Lazily built only when an exact ID lookup fails; generated IDs never
+    # differ from each other by case alone, so this lookup stays unambiguous.
+    by_id_lower: dict[str, ContentLock] | None = None
     cursor = 0
     metadata_ranges = _page_footer_ranges(value) + _preamble_instruction_ranges(value)
     scan_value = _literal_math_scan_source(value, literal_ranges)
@@ -801,6 +804,17 @@ def _formulas(value: str, by_id: dict[str, ContentLock] | None = None,
         raw = reference.group() if reference else ''
         id_match = re.search(r'MBM_[A-Za-z0-9_-]+', raw)
         lock_id = id_match.group() if id_match else '__unknown_reference__'
+        resolved_lock = by_id.get(lock_id)
+        if resolved_lock is None:
+            # A model may change the case of the random hexadecimal scope or
+            # of the TEX_/MD_ prefix while copying a reference. Generated lock
+            # ids are unique case-insensitively, so normalize to the canonical
+            # id early: shell spans, stats and restore all then agree.
+            if by_id_lower is None:
+                by_id_lower = {key.lower(): value for key, value in by_id.items()}
+            resolved_lock = by_id_lower.get(lock_id.lower())
+            if resolved_lock is not None:
+                lock_id = resolved_lock.lock_id
         reference_span = (shells.get(reference.span(), reference.span())
                           if reference is not None and shell_ids and lock_id in shell_ids else
                           reference.span() if reference is not None else (len(value), len(value)))
@@ -820,12 +834,21 @@ def _formulas(value: str, by_id: dict[str, ContentLock] | None = None,
             cursor = end
         if reference is None:
             break
-        lock = by_id.get(lock_id)
+        lock = resolved_lock
         inner = re.search(r'>(.*?)</', raw, re.DOTALL)
+        if lock is not None:
+            original = lock.original
+        elif inner and inner.group(1).strip():
+            # The model kept the full <mathbank-math> tag with the visible
+            # source formula but corrupted only the id. Keep the tag body so
+            # the formula is not lost; reconcile still compares it with source
+            # and flags any real mismatch for review.
+            original = inner.group(1)
+        else:
+            original = '〔无法识别的公式来源，请对照原文〕'
         result.append(_Formula(
             reference_span[0], reference_span[1],
-            lock.original if lock else '〔无法识别的公式来源，请对照原文〕',
-            lock_id, bool(lock and inner and inner.group(1) != lock.original),
+            original, lock_id, bool(lock and inner and inner.group(1) != lock.original),
         ))
         cursor = reference_span[1]
     return result
